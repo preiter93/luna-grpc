@@ -1,9 +1,10 @@
 use futures::StreamExt;
 use luna_grpc::{
-    describe::{comment, example, json_schema, options_json},
     Client, Metadata, MethodDescriptor, Request, Schema, ServiceDescriptor, TlsConfig,
+    describe::{comment, example, json_schema, options_json},
 };
 use rmcp::{
+    ServerHandler, ServiceExt,
     handler::server::{
         router::tool::{ToolRoute, ToolRouter},
         tool::IntoCallToolResult,
@@ -12,11 +13,10 @@ use rmcp::{
     model::{Implementation, ServerCapabilities, ServerConfig, Tool},
     tool, tool_handler, tool_router,
     transport::stdio,
-    ServerHandler, ServiceExt,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     error::Error,

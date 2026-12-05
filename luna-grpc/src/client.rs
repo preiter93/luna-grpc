@@ -10,7 +10,7 @@ use std::pin::Pin;
 use tls::TlsConfig;
 use tokio_stream::{Stream, StreamExt};
 use tonic::transport::{Channel, Uri};
-use tonic::{client::Grpc, Status, Streaming};
+use tonic::{Status, Streaming, client::Grpc};
 
 /// A stream of `gRPC` responses.
 pub type ResponseStream = Pin<Box<dyn Stream<Item = Result<Response>> + Send>>;

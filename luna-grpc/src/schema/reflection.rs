@@ -1,6 +1,6 @@
 use crate::error::{Error, Result};
 use crate::message::Metadata;
-use tonic::{transport::Channel, Code};
+use tonic::{Code, transport::Channel};
 
 /// A file descriptor set that keeps each file as the bytes the server sent,
 /// so custom options are not lost.
@@ -19,10 +19,8 @@ pub(crate) async fn file_descriptor_set(
 
     let v1_unimplemented =
         matches!(&v1_result, Err(Error::Status(status)) if status.code() == Code::Unimplemented);
-    if v1_unimplemented {
-        if let Ok(files) = v1alpha::file_descriptor_set(channel, metadata).await {
-            return Ok(files);
-        }
+    if v1_unimplemented && let Ok(files) = v1alpha::file_descriptor_set(channel, metadata).await {
+        return Ok(files);
     }
 
     v1_result
@@ -42,9 +40,9 @@ macro_rules! reflection_protocol {
             use tokio_stream::StreamExt;
             use tonic::transport::Channel;
             use tonic_reflection::pb::$version::{
-                server_reflection_client::ServerReflectionClient,
+                ServerReflectionRequest, server_reflection_client::ServerReflectionClient,
                 server_reflection_request::MessageRequest,
-                server_reflection_response::MessageResponse, ServerReflectionRequest,
+                server_reflection_response::MessageResponse,
             };
 
             type Client = ServerReflectionClient<Channel>;

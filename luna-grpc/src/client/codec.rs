@@ -3,8 +3,8 @@ use crate::message::{Request, Response};
 use prost_reflect::prost::Message;
 use prost_reflect::{DynamicMessage, MethodDescriptor};
 use tonic::{
-    codec::{Codec, DecodeBuf, Decoder, EncodeBuf, Encoder},
     Status,
+    codec::{Codec, DecodeBuf, Decoder, EncodeBuf, Encoder},
 };
 
 /// `DynamicCodec` is a customizable `gRPC` codec that can handle requests and responses with

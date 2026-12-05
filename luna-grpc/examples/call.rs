@@ -1,4 +1,4 @@
-use luna_grpc::{describe, Client, Metadata, Request, Schema};
+use luna_grpc::{Client, Metadata, Request, Schema, describe};
 use std::error::Error;
 use tokio_stream::StreamExt;
 

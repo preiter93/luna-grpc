@@ -610,7 +610,7 @@ dependencies = [
 
 [[package]]
 name = "luna-grpc"
-version = "0.1.0"
+version = "0.0.1-alpha.1"
 dependencies = [
  "http",
  "prost",
@@ -628,7 +628,7 @@ dependencies = [
 
 [[package]]
 name = "luna-grpc-mcp"
-version = "0.1.0"
+version = "0.0.1-alpha.1"
 dependencies = [
  "futures",
  "luna-grpc",

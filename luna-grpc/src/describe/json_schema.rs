@@ -1,6 +1,6 @@
 use super::{comment, options_json};
 use prost_reflect::{FieldDescriptor, Kind, MessageDescriptor};
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 /// Returns the JSON Schema of a message in the JSON format that requests are written in.
 #[must_use]

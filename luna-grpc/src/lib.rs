@@ -4,7 +4,7 @@ pub mod error;
 pub mod message;
 pub mod schema;
 
-pub use client::{tls::TlsConfig, Client, ResponseStream};
+pub use client::{Client, ResponseStream, tls::TlsConfig};
 pub use error::{Error, Result};
 pub use message::{Message, Metadata, Request, Response};
 pub use schema::Schema;
