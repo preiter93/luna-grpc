@@ -10,11 +10,11 @@ use crate::error::{Error, Result};
 use prost_reflect::{
     DeserializeOptions, DynamicMessage, MessageDescriptor, ReflectMessage, SerializeOptions,
 };
-use serde::{Serialize, Serializer};
+use serde::{Deserializer, Serialize, Serializer};
 use std::ops::{Deref, DerefMut};
 
 /// A protobuf message of any message type, read from and written as JSON.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Message {
     inner: DynamicMessage,
 }
@@ -54,6 +54,24 @@ impl Message {
         self.inner.descriptor()
     }
 
+    /// Reads a message of the given type with any serde deserializer, for
+    /// example as a field of a larger struct.
+    ///
+    /// # Errors
+    ///
+    /// Errors if the data does not match the message type.
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        descriptor: MessageDescriptor,
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        DynamicMessage::deserialize_with_options(
+            descriptor,
+            deserializer,
+            &DeserializeOptions::new(),
+        )
+        .map(Self::from)
+    }
+
     /// Replaces the message with the one from a JSON string.
     ///
     /// # Errors
@@ -61,14 +79,10 @@ impl Message {
     /// Errors if the JSON does not match the message type.
     pub fn from_json(&mut self, json: &str) -> Result<()> {
         let mut deserializer = serde_json::Deserializer::from_str(json);
-        let message = DynamicMessage::deserialize_with_options(
-            self.descriptor(),
-            &mut deserializer,
-            &DeserializeOptions::new(),
-        )
-        .map_err(Error::DeserializeJson)?;
+        let message = Self::deserialize(self.descriptor(), &mut deserializer)
+            .map_err(Error::DeserializeJson)?;
         deserializer.end().map_err(Error::DeserializeJson)?;
-        self.inner = message;
+        *self = message;
         Ok(())
     }
 
@@ -150,6 +164,43 @@ mod test {
             );
             assert_eq!(
                 message.to_json().unwrap(),
+                test_case.expected_json,
+                "{}",
+                test_case.name
+            );
+        }
+    }
+
+    #[test]
+    fn test_deserialize() {
+        struct TestCase {
+            name: &'static str,
+            given_value: serde_json::Value,
+            expected_json: Option<&'static str>,
+        }
+
+        let test_cases = vec![
+            TestCase {
+                name: "success: from a json value",
+                given_value: serde_json::json!({ "number": 5 }),
+                expected_json: Some("{\"number\":5}"),
+            },
+            TestCase {
+                name: "failure: wrong field type",
+                given_value: serde_json::json!({ "number": "five" }),
+                expected_json: None,
+            },
+        ];
+
+        let schema = Schema::from_files(vec!["."], vec!["test_files/test.proto"]).unwrap();
+        let descriptor = schema.message("proto.SimpleReq").unwrap();
+
+        for test_case in test_cases {
+            let message = Message::deserialize(descriptor.clone(), test_case.given_value);
+
+            let json = message.ok().map(|message| message.to_json().unwrap());
+            assert_eq!(
+                json.as_deref(),
                 test_case.expected_json,
                 "{}",
                 test_case.name
