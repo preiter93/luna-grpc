@@ -4,7 +4,12 @@ use luna_grpc::{
     Client, Metadata, MethodDescriptor, Request, Schema, ServiceDescriptor, TlsConfig,
 };
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    handler::server::{
+        router::tool::{ToolRoute, ToolRouter},
+        tool::IntoCallToolResult,
+        wrapper::Parameters,
+    },
+    model::{Implementation, ServerCapabilities, ServerConfig, Tool},
     tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -15,6 +20,8 @@ use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
     error::Error,
+    future::Future,
+    pin::Pin,
     sync::{Arc, RwLock},
     time::Duration,
 };
@@ -27,6 +34,12 @@ const MAX_RESPONSES: usize = 100;
 /// How long `call_method` and `reflect` wait for the server, since some streams never end.
 const MAX_WAIT: Duration = Duration::from_secs(30);
 
+const INSTRUCTIONS: &str = "\
+Use list_services to find a gRPC service, list_services with that service to find a method, \
+describe_method to get the JSON Schema and an example of its request, \
+and call_method to send it, or call_command, if offered, to get a command the user can run themselves. \
+Use reflect to load the services of a server with server reflection.";
+
 /// Returns the headers that are sent with every call and reflection.
 pub type HeadersBuilder = Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>;
 
@@ -34,6 +47,24 @@ pub type HeadersBuilder = Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>;
 /// as JSON, the headers the agent gave and the server address.
 pub type CommandBuilder =
     Arc<dyn Fn(&MethodDescriptor, &str, &BTreeMap<String, String>, &str) -> String + Send + Sync>;
+
+/// Runs an extra tool with its arguments. An error marks the call as failed.
+pub type ExtraToolCall = Arc<
+    dyn Fn(Value) -> Pin<Box<dyn Future<Output = Result<String, String>> + Send>> + Send + Sync,
+>;
+
+/// A tool offered next to the built-in ones.
+#[derive(Clone)]
+pub struct ExtraTool {
+    pub name: String,
+
+    pub description: String,
+
+    /// The JSON Schema of the tool's arguments.
+    pub input_schema: serde_json::Map<String, Value>,
+
+    pub call: ExtraToolCall,
+}
 
 /// The protos and defaults the MCP server starts with.
 #[derive(Clone)]
@@ -50,6 +81,9 @@ pub struct Options {
     /// Builds the command that `call_command` returns. Without it, the tool is
     /// not offered.
     pub command: Option<CommandBuilder>,
+    /// Text added to the built-in server instructions.
+    pub instructions: Option<String>,
+    pub tools: Vec<ExtraTool>,
 }
 
 impl Options {
@@ -62,6 +96,8 @@ impl Options {
             tls: None,
             headers: None,
             command: None,
+            instructions: None,
+            tools: Vec::new(),
         }
     }
 }
@@ -80,6 +116,10 @@ pub async fn run(options: Options) -> Result<(), Box<dyn Error>> {
     let mut tool_router = LunaServer::tool_router();
     if options.command.is_none() {
         tool_router.remove_route("call_command");
+    }
+
+    for tool in &options.tools {
+        tool_router.add_route(extra_tool_route(tool.clone()));
     }
 
     let server = LunaServer {
@@ -141,12 +181,36 @@ struct ReflectRequest {
     headers: BTreeMap<String, String>,
 }
 
-#[tool_handler(
-    router = self.tool_router,
-    name = "luna-grpc-mcp",
-    instructions = "Use list_services to find a gRPC service, list_services with that service to find a method, describe_method to get the JSON Schema and an example of its request, and call_method to send it, or call_command, if offered, to get a command the user can run themselves. Use reflect to load the services of a server with server reflection."
-)]
-impl ServerHandler for LunaServer {}
+#[tool_handler(router = self.tool_router)]
+impl ServerHandler for LunaServer {
+    fn get_info(&self) -> ServerConfig {
+        let instructions = match &self.options.instructions {
+            Some(instructions) => format!("{INSTRUCTIONS}\n\n{instructions}"),
+            None => INSTRUCTIONS.to_string(),
+        };
+
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new(
+                "luna-grpc-mcp",
+                env!("CARGO_PKG_VERSION"),
+            ))
+            .with_instructions(instructions)
+    }
+}
+
+fn extra_tool_route(tool: ExtraTool) -> ToolRoute<LunaServer> {
+    let call = tool.call;
+
+    ToolRoute::new_dyn(
+        Tool::new(tool.name, tool.description, tool.input_schema),
+        move |context| {
+            let arguments = Value::Object(context.arguments.unwrap_or_default());
+            let result = call(arguments);
+
+            Box::pin(async move { result.await.into_call_tool_result() })
+        },
+    )
+}
 
 #[tool_router]
 impl LunaServer {
