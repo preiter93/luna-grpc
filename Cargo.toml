@@ -1,0 +1,6 @@
+[workspace]
+members = ["luna-grpc", "luna-grpc-mcp"]
+resolver = "2"
+
+[patch.crates-io]
+luna-grpc = { path = "luna-grpc" }
