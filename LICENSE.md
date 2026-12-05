@@ -1,36 +1,21 @@
-Business Source License 1.1
+MIT License
 
-Parameters
+Copyright (c) 2026 Philipp Reiter
 
-Licensor: Philipp Reiter
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Licensed Work: luna-grpc
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-The Licensed Work is (c) 2026 Philipp Reiter.
-
-Additional Use Grant:
-
-You may make production use of the Licensed Work,
-provided that the organization using the Licensed Work
-has annual gross revenue of less than USD 10,000,000.
-
-Organizations with annual gross revenue equal to or
-greater than USD 10,000,000 must obtain a commercial
-license from the Licensor for production use.
-
-Revenue is calculated on a consolidated basis,
-including all affiliates under common control.
-
-Change Date: December 5, 2030
-
-Change License: GNU General Public License v2.0 or later
-
-For information about alternative commercial licensing
-arrangements, contact: p.reiter93@gmail.com
-
-Notice
-
-The Business Source License (this document, or the
-"License") is not an Open Source license. However, the
-Licensed Work will eventually be made available under
-an Open Source License, as stated in this License.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
