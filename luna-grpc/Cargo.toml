@@ -1,12 +1,12 @@
 [package]
 name = "luna-grpc"
-version = "0.1.0"
-edition = "2021"
-authors = ["preiter <phil.reiter93@gmail.com>"]
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
 description = "Load gRPC schemas from proto files, server reflection or descriptor sets, describe them and call any method dynamically"
-repository = "https://github.com/preiter93/luna-grpc"
+repository.workspace = true
 keywords = ["grpc", "reflection", "protobuf", "dynamic"]
-license = "MIT"
+license.workspace = true
 
 [dependencies]
 http = "1"
