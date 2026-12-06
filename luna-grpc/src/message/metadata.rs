@@ -3,7 +3,7 @@ use serde::{Serialize, Serializer, ser::SerializeMap};
 use std::ops::{Deref, DerefMut};
 use tonic::metadata::{Ascii, KeyRef, MetadataKey, MetadataMap, MetadataValue};
 
-/// The headers sent with a `gRPC` request.
+/// The headers or trailers of a `gRPC` request or response.
 #[derive(Debug, Clone, Default)]
 pub struct Metadata {
     pub(crate) inner: MetadataMap,
@@ -27,6 +27,12 @@ impl Metadata {
         let parsed_value: MetadataValue<Ascii> = value.parse().map_err(|_| invalid_header())?;
         self.insert(parsed_key, parsed_value);
         Ok(())
+    }
+}
+
+impl From<MetadataMap> for Metadata {
+    fn from(inner: MetadataMap) -> Self {
+        Self { inner }
     }
 }
 

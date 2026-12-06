@@ -1,4 +1,4 @@
-use luna_grpc::{Client, Metadata, Request, Schema, describe};
+use luna_grpc::{Client, Metadata, Request, ResponsePart, Schema, describe};
 use std::error::Error;
 use tokio_stream::StreamExt;
 
@@ -20,7 +20,15 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     let mut responses = client.send(request).await;
     while let Some(response) = responses.next().await {
-        println!("{}", response?.message.to_json()?);
+        match response? {
+            ResponsePart::Headers(headers) => {
+                println!("headers: {}", serde_json::to_string(&headers)?)
+            }
+            ResponsePart::Message(message) => println!("{}", message.to_json()?),
+            ResponsePart::Trailers(trailers) => {
+                println!("trailers: {}", serde_json::to_string(&trailers)?)
+            }
+        }
     }
 
     Ok(())

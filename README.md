@@ -3,7 +3,7 @@
 Load a gRPC schema from proto files, server reflection or a file descriptor set, describe its services and messages, and call any of its methods with JSON, without generated code.
 
 ```rust
-use luna_grpc::{Client, Metadata, Request, Schema};
+use luna_grpc::{Client, Metadata, Request, ResponsePart, Schema};
 use tokio_stream::StreamExt;
 
 let client = Client::new("http://localhost:50051", None)?;
@@ -14,7 +14,11 @@ let request = Request::from_json(method, r#"{"name":"luna"}"#)?;
 
 let mut responses = client.send(request).await;
 while let Some(response) = responses.next().await {
-    println!("{}", response?.message.to_json()?);
+    match response? {
+        ResponsePart::Headers(headers) => println!("headers: {}", serde_json::to_string(&headers)?),
+        ResponsePart::Message(message) => println!("{}", message.to_json()?),
+        ResponsePart::Trailers(trailers) => println!("trailers: {}", serde_json::to_string(&trailers)?),
+    }
 }
 ```
 

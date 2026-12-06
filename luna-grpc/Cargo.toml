@@ -9,6 +9,7 @@ keywords = ["grpc", "reflection", "protobuf", "dynamic"]
 license.workspace = true
 
 [dependencies]
+futures-util = "0.3"
 http = "1"
 prost = "0.14.1"
 prost-reflect = { version = "0.16.3", features = ["serde"] }

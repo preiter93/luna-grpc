@@ -6,7 +6,7 @@ pub mod schema;
 
 pub use client::{Client, ResponseStream, tls::TlsConfig};
 pub use error::{Error, Result};
-pub use message::{Message, Metadata, Request, Response};
+pub use message::{Message, Metadata, Request, ResponsePart};
 pub use schema::Schema;
 
 pub use tonic::{Code, Status};

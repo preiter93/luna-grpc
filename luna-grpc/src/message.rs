@@ -1,10 +1,10 @@
 mod metadata;
 mod request;
-mod response;
+mod response_part;
 
 pub use metadata::Metadata;
 pub use request::Request;
-pub use response::Response;
+pub use response_part::ResponsePart;
 
 use crate::error::{Error, Result};
 use prost_reflect::{

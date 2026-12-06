@@ -1,5 +1,5 @@
 //! This file is taken from `https://github.com/andrewhickman/grpc-client`
-use crate::message::{Request, Response};
+use crate::message::{self, Request};
 use prost_reflect::prost::Message;
 use prost_reflect::{DynamicMessage, MethodDescriptor};
 use tonic::{
@@ -22,7 +22,7 @@ impl DynamicCodec {
 
 impl Codec for DynamicCodec {
     type Encode = Request;
-    type Decode = Response;
+    type Decode = message::Message;
 
     type Encoder = DynamicCodec;
     type Decoder = DynamicCodec;
@@ -56,7 +56,7 @@ impl Encoder for DynamicCodec {
 }
 
 impl Decoder for DynamicCodec {
-    type Item = Response;
+    type Item = message::Message;
     type Error = Status;
 
     /// Decodes a response message from the source buffer.
@@ -69,8 +69,6 @@ impl Decoder for DynamicCodec {
             .merge(src)
             .map_err(|err| Status::internal(err.to_string()))?;
 
-        Ok(Some(Response {
-            message: message.into(),
-        }))
+        Ok(Some(message.into()))
     }
 }

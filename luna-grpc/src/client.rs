@@ -2,8 +2,9 @@ mod codec;
 pub mod tls;
 
 use crate::error::{Error, Result};
-use crate::message::{Request, Response};
+use crate::message::{Message, Request, ResponsePart};
 use codec::DynamicCodec;
+use futures_util::stream::{self, BoxStream};
 use http::uri::PathAndQuery;
 use prost_reflect::MethodDescriptor;
 use std::pin::Pin;
@@ -12,8 +13,8 @@ use tokio_stream::{Stream, StreamExt};
 use tonic::transport::{Channel, Uri};
 use tonic::{Status, Streaming, client::Grpc};
 
-/// A stream of `gRPC` responses.
-pub type ResponseStream = Pin<Box<dyn Stream<Item = Result<Response>> + Send>>;
+/// A stream of the headers, messages and trailers of a `gRPC` response.
+pub type ResponseStream = Pin<Box<dyn Stream<Item = Result<ResponsePart>> + Send>>;
 
 /// A `gRPC` client for one server that calls methods of any kind. Cloning it
 /// is cheap and reuses the connection.
@@ -69,26 +70,16 @@ impl Client {
         let path = path(&method);
         let codec = DynamicCodec::new(method.clone());
 
-        match (method.is_client_streaming(), method.is_server_streaming()) {
-            (false, false) => {
-                let response = grpc.unary(head.into(), path, codec).await;
-                single_response(response)
-            }
-            (false, true) => {
-                let response = grpc.server_streaming(head.into(), path, codec).await;
-                streaming_response(response)
-            }
-            (true, false) => {
-                let request = streaming_request(&head, messages);
-                let response = grpc.client_streaming(request, path, codec).await;
-                single_response(response)
-            }
-            (true, true) => {
-                let request = streaming_request(&head, messages);
-                let response = grpc.streaming(request, path, codec).await;
-                streaming_response(response)
-            }
-        }
+        // Unary and server-streaming methods are streams of one message on the
+        // wire, so all kinds share one call that keeps headers and trailers apart.
+        let messages: BoxStream<'static, Request> = if method.is_client_streaming() {
+            Box::pin(messages)
+        } else {
+            Box::pin(tokio_stream::once(head.clone()))
+        };
+        let request = streaming_request(&head, messages);
+        let response = grpc.streaming(request, path, codec).await;
+        response_stream(response)
     }
 }
 
@@ -105,26 +96,32 @@ fn streaming_request<S>(head: &Request, messages: S) -> tonic::Request<S> {
     request
 }
 
-fn single_response(
-    response: std::result::Result<tonic::Response<Response>, Status>,
+/// Returns the headers, the messages and then the trailers of a response.
+fn response_stream(
+    response: std::result::Result<tonic::Response<Streaming<Message>>, Status>,
 ) -> ResponseStream {
-    let response = response
-        .map(tonic::Response::into_inner)
-        .map_err(Error::from);
-    Box::pin(tokio_stream::once(response))
-}
+    let response = match response {
+        Ok(response) => response,
+        Err(status) => return error_stream(status.into()),
+    };
 
-fn streaming_response(
-    response: std::result::Result<tonic::Response<Streaming<Response>>, Status>,
-) -> ResponseStream {
-    match response {
-        Ok(response) => Box::pin(
-            response
-                .into_inner()
-                .map(|message| message.map_err(Error::from)),
-        ),
-        Err(status) => error_stream(status.into()),
-    }
+    let headers = ResponsePart::Headers(response.metadata().clone().into());
+    let messages = response.into_inner();
+
+    let rest = stream::unfold(Some(messages), |messages| async move {
+        let mut messages = messages?;
+        match messages.message().await {
+            Ok(Some(message)) => Some((Ok(ResponsePart::Message(message)), Some(messages))),
+            Ok(None) => match messages.trailers().await {
+                Ok(Some(trailers)) => Some((Ok(ResponsePart::Trailers(trailers.into())), None)),
+                Ok(None) => None,
+                Err(status) => Some((Err(status.into()), None)),
+            },
+            Err(status) => Some((Err(status.into()), None)),
+        }
+    });
+
+    Box::pin(tokio_stream::once(Ok(headers)).chain(rest))
 }
 
 fn error_stream(err: Error) -> ResponseStream {

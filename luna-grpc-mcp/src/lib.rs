@@ -321,13 +321,18 @@ impl LunaServer {
 
         let mut messages = Vec::new();
         let collect = async {
-            let mut responses = client.send(call_request).await.take(MAX_RESPONSES);
+            let mut responses = client.send(call_request).await;
 
             while let Some(response) = responses.next().await {
                 let response = response.map_err(|err| error_message(&err))?;
-                let message =
-                    serde_json::to_value(&response.message).map_err(|err| error_message(&err))?;
+                let Some(message) = response.into_message() else {
+                    continue;
+                };
+                let message = serde_json::to_value(&message).map_err(|err| error_message(&err))?;
                 messages.push(message);
+                if messages.len() == MAX_RESPONSES {
+                    break;
+                }
             }
             Ok::<(), String>(())
         };

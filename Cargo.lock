@@ -612,6 +612,7 @@ dependencies = [
 name = "luna-grpc"
 version = "0.0.1-alpha.1"
 dependencies = [
+ "futures-util",
  "http",
  "prost",
  "prost-reflect",
