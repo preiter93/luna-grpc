@@ -3,11 +3,11 @@ members = ["luna-grpc", "luna-grpc-mcp"]
 resolver = "2"
 
 [workspace.package]
-version = "0.0.1-alpha.1"
+version = "0.0.1-alpha.2"
 edition = "2024"
 authors = ["preiter <phil.reiter93@gmail.com>"]
 repository = "https://github.com/preiter93/luna-grpc"
 license = "MIT"
 
 [workspace.dependencies]
-luna-grpc = { path = "luna-grpc", version = "0.0.1-alpha.1" }
+luna-grpc = { path = "luna-grpc", version = "0.0.1-alpha.2" }
